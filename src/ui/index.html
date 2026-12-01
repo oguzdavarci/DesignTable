@@ -9,8 +9,11 @@
 <aside id="kenar">
   <div class="surukleme"></div>
   <div class="marka"><span class="marka-isaret"><i></i><i></i><i></i></span>DesignTable</div>
-  <div class="kenar-baslik">Projeler</div>
+  <div class="kenar-baslik">Projeler<button id="yenile" class="yenile-dugme" title="Proje listesini ve açık projeyi diskten yeniden oku (⌘R)">↻</button></div>
   <ul id="projeler"></ul>
+  <div class="bolumlu arayuz-secim" id="arayuz-secim" title="Uygulamanın görünümü">
+    <button data-arayuz="sistem">Sistem</button><button data-arayuz="acik">Açık</button><button data-arayuz="koyu">Koyu</button>
+  </div>
   <div class="kenar-alt">
     <button id="proje-ekle" class="dugme ikincil" title="project.json içeren bir klasörü listeye ekle">Proje ekle</button>
     <button id="yeni-proje" class="dugme ikincil" title="Şablondan boş bir proje oluştur">Yeni proje</button>

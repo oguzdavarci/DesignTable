@@ -36,6 +36,7 @@ function projeYolu(id) {
   return k ? k.yol : gecici.get(id);
 }
 function projeyiKaydet(yol) {
+  kayitOku();  // dışarıdan (ör. Claude) eklenen kayıtlar üzerine yazılmasın
   yol = path.resolve(yol);
   if (!kayit.some(p => path.resolve(p.yol) === yol)) { kayit.push({ yol }); kayitYaz(); }
   return projeId(yol);
@@ -317,13 +318,14 @@ async function sablondanOlustur(hedef, ad) {
 
 // ---------------------------------------------------------------- IPC
 function ipcKur() {
-  ipcMain.handle('projeler', async () => Promise.all(kayit.map(async p => {
+  // Her çağrıda kayıt dosyası yeniden okunur: dışarıdan eklenen projeler yeniden başlatmadan görünür.
+  ipcMain.handle('projeler', async () => { kayitOku(); return Promise.all(kayit.map(async p => {
     const id = projeId(p.yol);
     let ad = path.basename(p.yol), aciklama = '';
     const varMi = fs.existsSync(path.join(p.yol, 'project.json'));
     if (varMi) { try { const j = await jsonOku(path.join(p.yol, 'project.json')); ad = j.ad || ad; aciklama = j.aciklama || ''; } catch { /* bozuk */ } }
     return { id, yol: p.yol, ad, aciklama, var: varMi };
-  })));
+  })); });
 
   ipcMain.handle('proje-oku', async (_e, id) => { const v = await projeOku(id); izle(id); return v; });
 
@@ -351,7 +353,7 @@ function ipcKur() {
   });
 
   ipcMain.handle('proje-kaldir', async (_e, id) => {
-    kayit = kayit.filter(p => projeId(p.yol) !== id); kayitYaz(); return true;
+    kayitOku(); kayit = kayit.filter(p => projeId(p.yol) !== id); kayitYaz(); return true;
   });
 
   ipcMain.handle('akis-kaydet', async (_e, { id, dosya, veri }) => {

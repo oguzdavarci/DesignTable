@@ -29,6 +29,8 @@ and exports PNGs. It is free, works offline and needs no account.
 - **Components:** an optional free-size component page per project.
 - **Export:** the project as a zip (optionally with PNGs), all screens as PNGs, a single screen at 1x/2x/3x, and flows as PNG.
 - **Live reload:** when a project file changes on disk (for example, an AI agent edits a screen), the view refreshes by itself.
+  The ↻ button (or ⌘R) re-reads the project list too, so projects registered from outside the app show up without a restart.
+- **Light and dark interface:** System, Light or Dark, chosen at the bottom of the sidebar. Screens keep their own project themes.
 - **Command line:** render screens, flows and UI screenshots without opening a window. This lets scripts and AI agents check their own work.
 
 **Theme menu:** one click switches every screen to another theme and accent colour.

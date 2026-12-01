@@ -27,6 +27,8 @@ prototip olarak oynatır ve PNG olarak dışa aktarır. Ücretsizdir, internet v
 - **Bileşenler:** her proje için isteğe bağlı, serbest boyutlu bir bileşen sayfası.
 - **Dışa aktarma:** projeyi zip olarak (isteğe bağlı PNG'lerle), bütün ekranları PNG olarak, tek ekranı 1x/2x/3x ve akışları PNG olarak.
 - **Canlı yenileme:** proje dosyaları diskte değişince (ör. bir yapay zeka ajanı ekranı düzenleyince) görünüm kendiliğinden yenilenir.
+  ↻ butonu (ya da ⌘R) proje listesini de yeniden okur; uygulama dışından eklenen projeler yeniden başlatmadan görünür.
+- **Açık ve koyu arayüz:** kenar çubuğunun altından Sistem, Açık ya da Koyu seçilir. Ekranlar kendi proje temalarını korur.
 - **Komut satırı:** pencere açmadan ekran, akış ve arayüz görüntüsü alır. Betikler ve yapay zeka ajanları kendi işlerini böyle kontrol eder.
 
 **Görünüm menüsü:** tek tıkla bütün ekranlar başka bir temaya ve vurgu rengine geçer.

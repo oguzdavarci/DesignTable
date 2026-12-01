@@ -18,6 +18,26 @@ const durum = {
   buyukId: null,
 };
 
+// ------------------------------------------------------------------ açık / koyu arayüz
+// Seçim: sistem | acik | koyu. "sistem" macOS ayarını izler. Komut satırında --arayuz=koyu ile zorlanabilir.
+const sistemKoyu = matchMedia('(prefers-color-scheme: dark)');
+function arayuzSecimi() {
+  let v = q.get('arayuz');
+  if (!v) { try { v = localStorage.arayuz; } catch { /* yok */ } }
+  return ['acik', 'koyu'].includes(v) ? v : 'sistem';
+}
+function arayuzUygula() {
+  const s = arayuzSecimi();
+  document.documentElement.classList.toggle('koyu', s === 'koyu' || (s === 'sistem' && sistemKoyu.matches));
+  $$('#arayuz-secim button').forEach(b => b.classList.toggle('secili', b.dataset.arayuz === s));
+}
+$$('#arayuz-secim button').forEach(b => b.onclick = () => {
+  try { localStorage.arayuz = b.dataset.arayuz; } catch { /* yok */ }
+  arayuzUygula();
+});
+sistemKoyu.addEventListener('change', arayuzUygula);
+arayuzUygula();
+
 // ------------------------------------------------------------------ yardımcılar
 function ekranUrl(dosya) {
   const yol = dosya.split('/').map(encodeURIComponent).join('/');
@@ -135,6 +155,26 @@ $('#yeni-proje').onclick = async () => {
     bildir('Proje oluşturuldu. Ekranları screens/ klasörüne HTML olarak ekle.', { sure: 6000 });
   } catch (err) { bildir(err.message, { hata: true }); }
 };
+
+// Proje listesini (projects.json) ve açık projeyi diskten yeniden okur.
+async function yenile() {
+  const b = $('#yenile');
+  b.classList.remove('donuyor'); void b.offsetWidth; b.classList.add('donuyor');
+  try {
+    const onceki = new Set(durum.projeler.map(p => p.id));
+    durum.projeler = await dt.projeler();
+    const yeni = durum.projeler.filter(p => !onceki.has(p.id)).length;
+    if (durum.id && !durum.projeler.some(p => p.id === durum.id) && !q.get('proje')) { durum.id = null; durum.v = null; delete localStorage.sonProje; }
+    if (durum.id) { await projeAc(durum.id, { ekran: durum.buyukId }); iframeleriYenile(); }
+    else if (durum.projeler[0]) await projeAc(durum.projeler[0].id);
+    else { kenarCiz(); bosCiz(); }
+    bildir(yeni ? `${yeni} yeni proje eklendi` : 'Yenilendi', { sure: 1800 });
+  } catch (err) { bildir(err.message, { hata: true }); }
+}
+$('#yenile').onclick = yenile;
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'r') { e.preventDefault(); yenile(); }
+});
 
 // ------------------------------------------------------------------ proje
 async function projeAc(id, secenek = {}) {
