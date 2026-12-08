@@ -221,7 +221,7 @@ function ustCiz() {
   const sayi = { ekranlar: v.ekranlar.length, akislar: v.akislar.length, magaza: v.magaza.length };
   const sekmeler = [['ekranlar', 'Ekranlar'], ['akislar', 'Akışlar'], ['prototip', 'Prototip']];
   if (p.bilesenler) sekmeler.push(['bilesenler', 'Bileşenler']);
-  if (v.magaza.length) sekmeler.push(['magaza', 'Mağaza']);
+  sekmeler.push(['magaza', 'Mağaza']);   // her projede; liste boşsa nasıl ekleneceğini anlatır
   if (!sekmeler.some(s => s[0] === durum.sekme)) durum.sekme = 'ekranlar';
   const gorunum = (p.degiskenler || []).length
     ? `<div class="gorunum"><button class="dugme gorunum-dugme" data-acar="gorunum" id="gorunum-dugme" title="Görünüm: tema ve diğer seçenekler (T: sıradaki tema)">${gorunumOzeti()}<span class="ok-asagi">▾</span></button></div>` : '';
@@ -710,6 +710,16 @@ const magazaRozet = m => m.durum === 'taslak' ? '<span class="rozet taslak">tasl
 
 function magazaCiz(k) {
   const v = durum.v;
+  if (!v.magaza.length) {
+    k.innerHTML = `<div class="bos"><h2>Mağaza görseli yok</h2>
+      Play ve App Store görsellerini (tanıtım görseli, simge, ekran görüntüleri) bu projede, kendi ölçüleriyle tasarlayabilirsin.<br>
+      <code>store/</code> klasörüne HTML ekle, <code>project.json</code>'a <code>"magaza"</code> listesini yaz
+      (<code>id</code>, <code>ad</code>, <code>genislik</code>, <code>yukseklik</code>, isteğe bağlı <code>grup</code>).<br>
+      Ayrıntı ve örnek: DesignTable'daki <code>docs/PROJECT-FORMAT.md</code> ve <code>examples/coffee-shop/store/</code>.
+      <div><button class="dugme" id="magaza-pj">project.json'u Finder'da göster</button></div></div>`;
+    $('#magaza-pj', k).onclick = () => dt.goster(durum.id, 'project.json');
+    return;
+  }
   const taslak = v.magaza.filter(m => m.durum === 'taslak').length;
   k.insertAdjacentHTML('beforeend', `<div class="arac-cubugu"><span>${v.magaza.length} görsel${taslak ? ` · ${taslak} taslak` : ''} · PNG kendi ölçüsünde (1x)</span>
     <span class="bosluk"></span><span>Boyut</span><input type="range" min="0.5" max="1.6" step="0.01" value="${durum.magazaOlcek}" id="olcek"></div>`);
