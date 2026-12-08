@@ -9,3 +9,4 @@ Biçim: [`docs/PROJECT-FORMAT.md`](../../docs/PROJECT-FORMAT.md).
 - `shared/components.js`: tekrar eden parçalar (`<kd-durum>`, `<kd-fincan>`, `<kd-ikon>`)
 - `screens/`: her ekran bir HTML dosyası
 - `flows/`: her akış bir JSON dosyası
+- `store/`: mağaza görselleri (Google Play ve App Store), her biri kendi ölçüsünde; `project.json` `magaza` listesinde

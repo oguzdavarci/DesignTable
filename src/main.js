@@ -79,7 +79,15 @@ async function projeOku(id) {
       akislar.push({ ...a, ad: a.ad || veri.ad || a.id, veri });
     } catch (err) { akislar.push({ ...a, ad: a.ad || a.id, hata: err.message }); }
   }
-  return { id, yol, proje, cihaz, ekranlar, akislar };
+  // Mağaza görselleri: her öğe kendi ölçüsünde (Play tanıtım görseli, simge, ekran görüntüsü çerçeveleri…)
+  const magaza = (Array.isArray(proje.magaza) ? proje.magaza : []).map(m => ({
+    ...m,
+    dosya: m.dosya || `store/${m.id}.html`,
+    genislik: +m.genislik || 1024,
+    yukseklik: +m.yukseklik || 1024,
+  }));
+  for (const m of magaza) m.var = fs.existsSync(path.join(yol, m.dosya));
+  return { id, yol, proje, cihaz, ekranlar, akislar, magaza };
 }
 
 // ---------------------------------------------------------------- dt:// protokolü
@@ -102,6 +110,11 @@ function degiskenCss(proje, secim) {
   }
   return ':root{' + Object.entries(degerler).map(([k, v]) => `${k}:${v}`).join(';') + '}';
 }
+
+// Sayfanın içindeki göreli adresli iframe'lere (ör. mağaza görseline gömülen ../screens/home.html)
+// aynı değişken seçimini (?d_tema=…) ekler; gömülen ekran seçili temayla açılır.
+const IFRAME_BETIGI = `<script>document.addEventListener('DOMContentLoaded',()=>{const q=location.search;if(!q)return;
+for(const f of document.querySelectorAll('iframe[src]')){const s=f.getAttribute('src');if(/^[a-z]+:|^\\/\\/|\\?/i.test(s))continue;f.setAttribute('src',s+q)}})</script>`;
 
 const BOYUT_BETIGI = `<script>addEventListener('load',()=>document.fonts.ready.then(()=>{if(parent!==window){const d=document.documentElement;parent.postMessage({dtBoyut:{w:Math.ceil(d.scrollWidth),h:Math.ceil(d.scrollHeight)},adres:location.href},'*')}}))</script>`;
 
@@ -133,7 +146,7 @@ async function protokol(istek) {
     for (const [k, v] of u.searchParams) if (k.startsWith('d_')) secim[k.slice(2)] = v;
     let proje = {};
     try { proje = await jsonOku(path.join(kok, 'project.json')); } catch { /* project.json okunamadı */ }
-    const ek = `<style id="dt-degiskenler">${degiskenCss(proje, secim)}</style>${BOYUT_BETIGI}${PROTOTIP_BETIGI}`;
+    const ek = `<style id="dt-degiskenler">${degiskenCss(proje, secim)}</style>${IFRAME_BETIGI}${BOYUT_BETIGI}${PROTOTIP_BETIGI}`;
     let html = veri.toString('utf8');
     html = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, ek + '</head>') : ek + html;
     return new Response(html, { headers: basliklar });
@@ -223,6 +236,20 @@ async function ekranPng(id, ekran, cihaz, olcek, secim) {
   return goruntuAl({ url: dosyaUrl(id, ekran.dosya, secim), genislik: cihaz.genislik, yukseklik: cihaz.yukseklik, olcek });
 }
 
+// Mağaza görseli kendi ölçüsünde çizilir; mağazalar tam piksel istediği için varsayılan ölçek 1.
+async function magazaPng(id, oge, olcek, secim) {
+  return goruntuAl({ url: dosyaUrl(id, oge.dosya, secim), genislik: oge.genislik, yukseklik: oge.yukseklik, olcek: olcek || 1 });
+}
+const magazaDosyaAdi = (m, olcek) => `${dosyaAdi(m.id)}${olcek && olcek !== 1 ? `@${olcek}x` : ''}.png`;
+const magazaKlasoru = m => (m.grup ? dosyaAdi(m.grup).toLowerCase() + '/' : '');
+
+async function magazaZipUret(id, olcek, secim) {
+  const v = await projeOku(id);
+  const zip = new JSZip();
+  for (const m of v.magaza.filter(x => x.var)) zip.file(magazaKlasoru(m) + magazaDosyaAdi(m, olcek), await magazaPng(id, m, olcek, secim));
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
+
 async function akisPng(id, akisId, olcek, secim) {
   return goruntuAl({
     dosya: path.join(ARAYUZ, 'flow-export.html'), sorgu: { proje: id, akis: akisId, secim: JSON.stringify(secim || {}) },
@@ -301,6 +328,9 @@ async function projeZipUret(id, pngDahil, secim) {
     }
     for (const a of v.akislar.filter(x => !x.hata)) {
       zip.file(`${ad}/_export/flows/${dosyaAdi(a.id)}.png`, await akisPng(id, a.id, 1.5, secim));
+    }
+    for (const m of v.magaza.filter(x => x.var)) {
+      zip.file(`${ad}/_export/store/${magazaKlasoru(m)}${magazaDosyaAdi(m, 1)}`, await magazaPng(id, m, 1, secim));
     }
   }
   return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
@@ -381,6 +411,24 @@ function ipcKur() {
     return hedef;
   });
 
+  ipcMain.handle('magaza-png', async (_e, { id, ogeId, olcek, secim }) => {
+    const v = await projeOku(id);
+    const m = v.magaza.find(x => x.id === ogeId);
+    if (!m) throw new Error('Mağaza öğesi bulunamadı: ' + ogeId);
+    const hedef = await kaydetSor(magazaDosyaAdi(m, olcek), { name: 'PNG', extensions: ['png'] });
+    if (!hedef) return null;
+    await fsp.writeFile(hedef, await magazaPng(id, m, olcek, secim));
+    return hedef;
+  });
+
+  ipcMain.handle('magaza-zip', async (_e, { id, olcek, secim }) => {
+    const v = await projeOku(id);
+    const hedef = await kaydetSor(`${dosyaAdi(v.proje.ad)}-store${olcek && olcek !== 1 ? `@${olcek}x` : ''}.zip`, { name: 'Zip', extensions: ['zip'] });
+    if (!hedef) return null;
+    await fsp.writeFile(hedef, await magazaZipUret(id, olcek, secim));
+    return hedef;
+  });
+
   ipcMain.handle('akis-png', async (_e, { id, akisId, olcek, secim }) => {
     const hedef = await kaydetSor(`${dosyaAdi(akisId)}@${olcek}x.png`, { name: 'PNG', extensions: ['png'] });
     if (!hedef) return null;
@@ -416,9 +464,11 @@ function pencereAc(sorgu = {}) {
 
 // ---------------------------------------------------------------- komut satırı (yapay zeka ve betikler için)
 //   --png <proje klasörü> <ekran id | hepsi> <çıktı dosyası | klasör> [--tema=cuha] [--deste=..] [--olcek=2]
+//        <ekran id> bir mağaza öğesinin id'si de olabilir (o zaman öğenin kendi ölçüsünde, varsayılan --olcek=1)
+//   --magaza-png <proje klasörü> <öğe id | hepsi> <çıktı.png | klasör> [--olcek=1] [--tema=..]
 //   --akis-png <proje klasörü> <akış id> <çıktı.png> [--olcek=1.5] [--tema=..]
 //   --zip <proje klasörü> <çıktı.zip> [--png-dahil] [--tema=..]
-//   --arayuz-goruntusu <çıktı.png> [--proje=<klasör>] [--sekme=ekranlar|akislar|prototip|bilesenler] [--akis=id] [--ekran=id] [--genislik=1440] [--yukseklik=920]
+//   --arayuz-goruntusu <çıktı.png> [--proje=<klasör>] [--sekme=ekranlar|akislar|prototip|bilesenler|magaza] [--akis=id] [--ekran=id] [--genislik=1440] [--yukseklik=920]
 //        prototip için: [--pekran=<ekran id>] [--vurgu=1] [--tikla=<seçici>|<seçici>] [--bekle=ms]
 async function komutSatiri(argv) {
   const sec = ad => { const i = argv.indexOf('--' + ad); return i < 0 ? null : argv.slice(i + 1).filter(x => !x.startsWith('--')); };
@@ -433,11 +483,33 @@ async function komutSatiri(argv) {
   };
 
   let p;
+  // Mağaza öğelerini yazar: tek öğe dosyaya, birden çoğu klasöre (grup alt klasörleriyle)
+  const magazaYaz = async (id, v, liste, cikis, secim) => {
+    const klasore = liste.length > 1 || (fs.existsSync(cikis) && fs.statSync(cikis).isDirectory());
+    for (const m of liste) {
+      const hedef = klasore ? path.join(cikis, magazaKlasoru(m) + magazaDosyaAdi(m, olcek || 1)) : cikis;
+      await fsp.mkdir(path.dirname(path.resolve(hedef)), { recursive: true });
+      await fsp.writeFile(hedef, await magazaPng(id, m, olcek || 1, secim));
+      console.log('kaydedildi:', path.resolve(hedef), `(${Math.round(m.genislik * (olcek || 1))} × ${Math.round(m.yukseklik * (olcek || 1))})`);
+    }
+  };
+
+  if ((p = sec('magaza-png'))) {
+    const [yol, ogeId, cikis] = p;
+    const id = geciciProje(yol);
+    const v = await projeOku(id);
+    const liste = ogeId === 'hepsi' ? v.magaza.filter(m => m.var) : v.magaza.filter(m => m.id === ogeId);
+    if (!liste.length) throw new Error('Mağaza öğesi bulunamadı: ' + ogeId);
+    await magazaYaz(id, v, liste, cikis, await secimAl(v));
+    return true;
+  }
   if ((p = sec('png'))) {
     const [yol, ekranId, cikis] = p;
     const id = geciciProje(yol);
     const v = await projeOku(id);
     const secim = await secimAl(v);
+    const magazaOgesi = ekranId !== 'hepsi' && !v.ekranlar.some(e => e.id === ekranId) && v.magaza.find(m => m.id === ekranId);
+    if (magazaOgesi) { await magazaYaz(id, v, [magazaOgesi], cikis, secim); return true; }
     const liste = ekranId === 'hepsi' ? v.ekranlar.filter(e => e.var) : v.ekranlar.filter(e => e.id === ekranId);
     if (!liste.length) throw new Error('Ekran bulunamadı: ' + ekranId);
     for (const e of liste) {
@@ -485,7 +557,7 @@ app.whenReady().then(async () => {
   protocol.handle('dt', protokol);
   ipcKur();
   const argv = process.argv.slice(app.isPackaged ? 1 : 2);
-  if (argv.some(a => ['--png', '--akis-png', '--zip', '--arayuz-goruntusu'].includes(a))) {
+  if (argv.some(a => ['--png', '--magaza-png', '--akis-png', '--zip', '--arayuz-goruntusu'].includes(a))) {
     try { await komutSatiri(argv); app.exit(0); } catch (err) { console.error('HATA:', err.message); app.exit(1); }
     return;
   }

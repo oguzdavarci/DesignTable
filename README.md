@@ -27,7 +27,9 @@ and exports PNGs. It is free, works offline and needs no account.
 - **Prototype:** screens at real size and clickable. Links are `data-hedef` attributes in the HTML. Back, restart, tappable-area highlight,
   timed auto-advance and history are built in.
 - **Components:** an optional free-size component page per project.
-- **Export:** the project as a zip (optionally with PNGs), all screens as PNGs, a single screen at 1x/2x/3x, and flows as PNG.
+- **Store:** store graphics (Play feature graphic, icon, screenshot frames, App Store screenshots), each at its own size,
+  in the same project with the same styles, components and theme pickers. Exported as PNG at exact pixel size.
+- **Export:** the project as a zip (optionally with PNGs), all screens as PNGs, a single screen at 1x/2x/3x, flows as PNG, and store graphics as PNG or zip.
 - **Live reload:** when a project file changes on disk (for example, an AI agent edits a screen), the view refreshes by itself.
   The ↻ button (or ⌘R) re-reads the project list too, so projects registered from outside the app show up without a restart.
 - **Light and dark interface:** System, Light or Dark, chosen at the bottom of the sidebar. Screens keep their own project themes.

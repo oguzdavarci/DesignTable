@@ -12,6 +12,7 @@ project-folder/
   shared/*.js         (isteğe bağlı) ortak bileşenler, ör. <dt-kart> gibi özel etiketler
   screens/*.html      her ekran bir dosya
   flows/*.json        her akış bir dosya
+  store/*.html        (isteğe bağlı) mağaza görselleri, her biri kendi ölçüsünde
   components.html     (isteğe bağlı) bileşenleri gösteren serbest boyutlu sayfa
   assets/             yazı tipi, görsel, SVG
 ```
@@ -35,7 +36,11 @@ project-folder/
     { "id": "main-menu", "ad": "Ana menü", "dosya": "screens/main-menu.html", "durum": "maket", "not": "Kısa açıklama" }
   ],
   "akislar": [ { "id": "screen-flow", "ad": "Ekran akışı", "dosya": "flows/screen-flow.json" } ],
-  "bilesenler": "components.html"
+  "bilesenler": "components.html",
+  "magaza": [
+    { "id": "feature-graphic", "ad": "Tanıtım görseli", "grup": "Google Play", "dosya": "store/feature-graphic.html",
+      "genislik": 1024, "yukseklik": 500, "durum": "maket", "not": "Kısa açıklama" }
+  ]
 }
 ```
 
@@ -45,6 +50,7 @@ project-folder/
 - **ekranlar**: sıra ızgaradaki sıradır. `durum`: `maket` (onaylı tasarım) ya da `taslak` (sarı etiketle gösterilir).
   `screens/` klasöründe olup listede olmayan HTML dosyaları da "project.json'da yok" etiketiyle görünür.
 - **akislar**: listede olmayan `flows/*.json` dosyaları da görünür.
+- **magaza** (isteğe bağlı): mağaza görselleri. Ayrıntı: [Mağaza görselleri](#mağaza-görselleri).
 - **prototip** (isteğe bağlı): `{ "baslangic": "main-menu" }`. Prototip sekmesinin açıldığı ekran; yazılmazsa listedeki ilk ekran.
 
 ## Ekran dosyası
@@ -71,6 +77,52 @@ project-folder/
 - Renkler sadece `var(--...)`. Temadan bağımsız sabitler de `styles.css`'te değişken olarak tanımlanır.
 - Yazı tipi `styles.css`'te `@font-face` ile `assets/`dan yüklenir; ekran ve PNG gerçek yazı tipiyle çıkar.
 - SVG içinde renk gerekiyorsa öznitelik değil stil kullan: `style="fill:var(--Accent)"` (öznitelikte `var()` çalışmaz).
+
+## Mağaza görselleri
+
+Play ve App Store görselleri ekranlarla aynı projede durur; aynı `shared/styles.css`, `shared/*.js` ve tema seçicileriyle
+tasarlanır. Ekranlardan farkı: her öğenin ölçüsü kendinedir. Projede `magaza` listesi varsa üst çubukta **Mağaza** sekmesi çıkar.
+
+| Alan | Açıklama |
+| --- | --- |
+| `id` | Dosya adıyla aynı (`feature-graphic`) |
+| `ad` | Sekmede görünen ad |
+| `dosya` | Yazılmazsa `store/<id>.html` |
+| `genislik`, `yukseklik` | Piksel. PNG bu ölçüde çıkar (ölçek 1) |
+| `grup` | İsteğe bağlı; sekmede başlık olur (`Google Play`, `App Store`). Zip'te alt klasör olur |
+| `durum` | `maket` ya da `taslak` (sarı etiket) |
+| `not` | Kısa açıklama |
+
+Sık kullanılan ölçüler: Play tanıtım görseli 1024 × 500, Play simgesi 512 × 512, Play telefon ekran görüntüsü 1080 × 1920,
+App Store 6,9" iPhone 1290 × 2796, App Store 6,5" iPhone 1284 × 2778.
+
+```html
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Play ekran görüntüsü</title>
+<link rel="stylesheet" href="../shared/styles.css">
+<script src="../shared/components.js"></script>
+</head>
+<body>
+<div class="magaza" style="width:1080px;height:1920px;background:var(--Vurgu)">
+  <div class="a" style="left:80px;top:120px;font-size:76px;color:var(--VurguUstu)">Başlık</div>
+  <!-- Ekranı gömmek: 390 × 844 ekran 1,8 kat büyütülür -->
+  <div class="telefon" style="left:189px;top:340px;width:702px;height:1519px">
+    <iframe src="../screens/home.html" style="width:390px;height:844px;transform:scale(1.8)"></iframe>
+  </div>
+</div>
+</body>
+</html>
+```
+
+- Kök eleman `.magaza`, öğenin kendi ölçüsünde (`project.json`'daki `genislik` × `yukseklik` ile aynı). `.magaza` ve `.telefon`
+  sınıfları projenin `styles.css`'inde tanımlanır (örnek: [`examples/coffee-shop/shared/styles.css`](../examples/coffee-shop/shared/styles.css)).
+- Ekranlardaki kurallar geçerli: renkler sadece `var(--Rol)`, bileşenler `shared/*.js`'ten, yazı tipi `assets/`tan.
+- Gömülen ekran (`<iframe src="../screens/…">`): DesignTable seçili temayı ve seçenekleri gömülen ekrana da geçirir;
+  ekran değişince mağaza görseli de yenilenir. Proje kökü dışındaki dosyalar okunmaz, symlink gerekmez.
+- `assets/`taki görseller (`../assets/logo.svg`) doğrudan kullanılabilir.
 
 ## Akış dosyası
 
@@ -122,15 +174,21 @@ Prototip sekmesi ekranları gerçek boyutta oynatır. Bağlantılar ekran HTML'i
 2. Yeni ekran: `screens/<id>.html` oluştur ve `project.json` `ekranlar` listesine ekle (`durum`, `not` ile).
    Prototipte nereden açılıyorsa o öğeye `data-hedef="<id>"`, kapatma/vazgeç öğesine `data-hedef="geri"` ekle.
 3. Yeni akış: `flows/<id>.json` oluştur ve `project.json` `akislar` listesine ekle.
-4. Renk ve yazı: rol değişkenlerini kullan, renk kodu yazma. Yeni rol gerekiyorsa her temanın `degerler`ine ve `styles.css`'e ekle.
-5. Kontrol: işini görüntü alarak doğrula (DesignTable klasöründe):
+4. Mağaza görseli: `store/<id>.html` oluştur, kökü `.magaza` ve öğenin ölçüsünde; `project.json` `magaza` listesine
+   `genislik`, `yukseklik`, `grup`, `durum` ile ekle. Ekran göstermek için `.telefon` içine `../screens/<id>.html` iframe'i koy.
+   Kontrol: `--magaza-png <proje> <id> <çıktı.png>` ile al ve ölçüsüne bak.
+5. Renk ve yazı: rol değişkenlerini kullan, renk kodu yazma. Yeni rol gerekiyorsa her temanın `degerler`ine ve `styles.css`'e ekle.
+6. Kontrol: işini görüntü alarak doğrula (DesignTable klasöründe):
 
 ```bash
 npx electron . --png <proje klasörü> <ekran id | hepsi> <çıktı.png | klasör> [--olcek=2] [--tema=<seçenek>]
+npx electron . --magaza-png <proje klasörü> <öğe id | hepsi> <çıktı.png | klasör> [--olcek=1] [--tema=<seçenek>]
 npx electron . --akis-png <proje klasörü> <akış id> <çıktı.png> [--olcek=1.5]
 npx electron . --zip <proje klasörü> <çıktı.zip> [--png-dahil]
-npx electron . --arayuz-goruntusu <çıktı.png> --proje=<proje klasörü> [--sekme=ekranlar|akislar|prototip|bilesenler] [--akis=<id>] [--ekran=<id>]
+npx electron . --arayuz-goruntusu <çıktı.png> --proje=<proje klasörü> [--sekme=ekranlar|akislar|prototip|bilesenler|magaza] [--akis=<id>] [--ekran=<id>]
 npx electron . --arayuz-goruntusu <çıktı.png> --proje=<proje klasörü> --sekme=prototip [--pekran=<id>] [--vurgu=1] [--tikla='[data-hedef="x"]|[data-hedef="y"]'] [--bekle=ms]
 ```
 
+`--png` bir mağaza öğesinin id'sini de kabul eder; o zaman öğenin kendi ölçüsünde ve varsayılan `--olcek=1` ile çıkar.
+`--sekme=magaza --ekran=<öğe id>` mağaza öğesinin büyük önizlemesini açar.
 Değişken grubu seçimi aynı biçimde verilir: `--<grup id>=<seçenek id>` (ör. `--tema=gece --deste=dort-renk`).

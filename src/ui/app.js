@@ -14,6 +14,7 @@ const durum = {
   secim: {},               // { tema: 'cuha', deste: 'klasik' }
   surum: 1,                // iframe'leri yenilemek için
   izgaraOlcek: +(localStorage.izgaraOlcek || 0.42),
+  magazaOlcek: +(localStorage.magazaOlcek || 1),   // mağaza ızgarasında kutu boyu çarpanı
   gorunumler: {},          // akış id -> { z, tx, ty }
   buyukId: null,
 };
@@ -217,9 +218,10 @@ function bosCiz() {
 function ustCiz() {
   const v = durum.v;
   const p = v.proje;
-  const sayi = { ekranlar: v.ekranlar.length, akislar: v.akislar.length };
+  const sayi = { ekranlar: v.ekranlar.length, akislar: v.akislar.length, magaza: v.magaza.length };
   const sekmeler = [['ekranlar', 'Ekranlar'], ['akislar', 'Akışlar'], ['prototip', 'Prototip']];
   if (p.bilesenler) sekmeler.push(['bilesenler', 'Bileşenler']);
+  if (v.magaza.length) sekmeler.push(['magaza', 'Mağaza']);
   if (!sekmeler.some(s => s[0] === durum.sekme)) durum.sekme = 'ekranlar';
   const gorunum = (p.degiskenler || []).length
     ? `<div class="gorunum"><button class="dugme gorunum-dugme" data-acar="gorunum" id="gorunum-dugme" title="Görünüm: tema ve diğer seçenekler (T: sıradaki tema)">${gorunumOzeti()}<span class="ok-asagi">▾</span></button></div>` : '';
@@ -312,6 +314,7 @@ function disaMenusu() {
     <button data-e="zip-png">Projeyi PNG'lerle birlikte zip olarak indir<small>Dosyalar + ekranlar 2x + akışlar, seçili temayla</small></button>
     <hr>
     <button data-e="ekranlar">Bütün ekranları PNG olarak indir<small>Tek zip, 2x, seçili temayla</small></button>
+    ${v.magaza.some(m => m.var) ? `<button data-e="magaza">Bütün mağaza görsellerini PNG olarak indir<small>Tek zip, kendi ölçülerinde (1x), seçili temayla</small></button>` : ''}
     ${akis && !akis.hata ? `<button data-e="akis">"${kacis(akis.ad)}" akışını PNG olarak indir<small>1,5x</small></button>` : ''}
     <hr>
     <button data-e="klasor">Proje klasörünü Finder'da göster</button>`;
@@ -323,6 +326,7 @@ function disaMenusu() {
       zip: () => islem('Proje paketleniyor', () => dt.projeZip(durum.id, false, s)),
       'zip-png': () => islem('Proje ve görüntüler paketleniyor', () => dt.projeZip(durum.id, true, s)),
       ekranlar: () => islem('Ekranlar PNG olarak hazırlanıyor', () => dt.ekranlarZip(durum.id, 2, s)),
+      magaza: () => islem('Mağaza görselleri PNG olarak hazırlanıyor', () => dt.magazaZip(durum.id, 1, s)),
       akis: () => islem('Akış PNG olarak hazırlanıyor', () => dt.akisPng(durum.id, durum.akisId, 1.5, s)),
       klasor: () => dt.goster(durum.id, 'project.json'),
     })[b.dataset.e]();
@@ -338,6 +342,7 @@ function icerikCiz() {
   if (durum.sekme === 'akislar') akislarCiz(k);
   else if (durum.sekme === 'prototip') prototipCiz(k);
   else if (durum.sekme === 'bilesenler') bilesenlerCiz(k);
+  else if (durum.sekme === 'magaza') magazaCiz(k);
   else ekranlarCiz(k);
 }
 
@@ -410,6 +415,7 @@ function ekranlarCiz(k) {
 
 // ------------------------------------------------------------------ büyük görünüm
 function buyukAc(ekranId) {
+  if (durum.sekme === 'magaza') return magazaBuyukAc(ekranId);
   const v = durum.v;
   const liste = v.ekranlar.filter(e => e.var);
   const i = liste.findIndex(e => e.id === ekranId);
@@ -696,6 +702,111 @@ document.addEventListener('keydown', e => {
   else if ((e.key === 't' || e.key === 'T') && siradakiTema()) e.preventDefault();
 });
 
+// ------------------------------------------------------------------ mağaza
+// Her öğe kendi ölçüsünde; küçük resim, kutu sınırına (en fazla KUTU_G × KUTU_Y, çarpanla) en-boy oranı korunarak sığar.
+const KUTU_G = 520, KUTU_Y = 300;
+const magazaKucukOlcek = m => Math.min(KUTU_G * durum.magazaOlcek / m.genislik, KUTU_Y * durum.magazaOlcek / m.yukseklik);
+const magazaRozet = m => m.durum === 'taslak' ? '<span class="rozet taslak">taslak</span>' : '';
+
+function magazaCiz(k) {
+  const v = durum.v;
+  const taslak = v.magaza.filter(m => m.durum === 'taslak').length;
+  k.insertAdjacentHTML('beforeend', `<div class="arac-cubugu"><span>${v.magaza.length} görsel${taslak ? ` · ${taslak} taslak` : ''} · PNG kendi ölçüsünde (1x)</span>
+    <span class="bosluk"></span><span>Boyut</span><input type="range" min="0.5" max="1.6" step="0.01" value="${durum.magazaOlcek}" id="olcek"></div>`);
+  // Gruplar project.json'daki ilk görünüş sırasıyla; grubu olmayanlar "Diğer" altında
+  const gruplar = new Map();
+  for (const m of v.magaza) {
+    const g = m.grup || '';
+    if (!gruplar.has(g)) gruplar.set(g, []);
+    gruplar.get(g).push(m);
+  }
+  const tekGrup = gruplar.size === 1 && gruplar.has('');
+  for (const [g, liste] of gruplar) {
+    if (!tekGrup) k.insertAdjacentHTML('beforeend', `<h3 class="magaza-grup">${kacis(g || 'Diğer')}<span>${liste.length}</span></h3>`);
+    const izgara = document.createElement('div');
+    izgara.className = 'izgara magaza-izgara';
+    for (const m of liste) {
+      const sk = magazaKucukOlcek(m);
+      const kart = document.createElement('div');
+      kart.className = 'ekran-kart magaza-kart';
+      kart.dataset.oge = m.id;
+      kart.style.width = Math.max(m.genislik * sk, 150) + 'px';
+      let kucuk;
+      if (m.var) kucuk = iframeOlustur(m.dosya, m.genislik, m.yukseklik, sk);
+      else {
+        kucuk = document.createElement('div');
+        kucuk.className = 'kucuk eksik';
+        kucuk.style.width = (m.genislik * sk) + 'px'; kucuk.style.height = (m.yukseklik * sk) + 'px';
+        kucuk.innerHTML = `<span>Dosya yok:<br>${kacis(m.dosya)}</span>`;
+      }
+      kucuk.onclick = () => magazaBuyukAc(m.id);
+      kart.appendChild(kucuk);
+      kart.insertAdjacentHTML('beforeend', `<div class="ekran-alt">${kacis(m.ad || m.id)} ${magazaRozet(m)}</div>
+        <div class="olcu">${m.genislik} × ${m.yukseklik}</div>${m.not ? `<div class="ekran-not" title="${kacis(m.not)}">${kacis(m.not)}</div>` : ''}`);
+      if (m.var) {
+        const ar = document.createElement('div');
+        ar.className = 'kart-araclar';
+        ar.innerHTML = `<button class="dugme" title="${m.genislik} × ${m.yukseklik} PNG indir">PNG</button>`;
+        ar.firstChild.onclick = ev => { ev.stopPropagation(); islem('PNG hazırlanıyor', () => dt.magazaPng(durum.id, m.id, 1, { ...durum.secim })); };
+        kart.appendChild(ar);
+      }
+      izgara.appendChild(kart);
+    }
+    k.appendChild(izgara);
+  }
+  $('#olcek').oninput = ev => {
+    durum.magazaOlcek = +ev.target.value;
+    localStorage.magazaOlcek = durum.magazaOlcek;
+    $$('.magaza-kart').forEach(kart => {
+      const m = v.magaza.find(x => x.id === kart.dataset.oge);
+      const sk = magazaKucukOlcek(m);
+      kart.style.width = Math.max(m.genislik * sk, 150) + 'px';
+      const c = $('.kucuk', kart); c.style.width = (m.genislik * sk) + 'px'; c.style.height = (m.yukseklik * sk) + 'px';
+      const f = $('iframe', kart); if (f) f.style.transform = `scale(${sk})`;
+    });
+  };
+}
+
+function magazaBuyukAc(ogeId) {
+  const v = durum.v;
+  const liste = v.magaza.filter(m => m.var);
+  const i = liste.findIndex(m => m.id === ogeId);
+  if (i < 0) return;
+  const m = liste[i];
+  durum.buyukId = m.id;
+  const s = Math.min((window.innerHeight - 70) / m.yukseklik, (window.innerWidth - 300 - 160) / m.genislik, 1);
+  const b = $('#buyuk');
+  b.hidden = false;
+  b.innerHTML = '';
+  const sol = document.createElement('div');
+  sol.className = 'buyuk-sol';
+  sol.innerHTML = '<button class="yon" data-yon="-1" title="Önceki (←)">‹</button>';
+  const kucuk = iframeOlustur(m.dosya, m.genislik, m.yukseklik, s);
+  kucuk.style.borderRadius = '6px';
+  sol.appendChild(kucuk);
+  sol.insertAdjacentHTML('beforeend', '<button class="yon" data-yon="1" title="Sonraki (→)">›</button>');
+  const sag = document.createElement('aside');
+  sag.className = 'buyuk-sag';
+  sag.innerHTML = `<button class="kapat-x" title="Kapat (Esc)">✕</button>
+    <h2>${kacis(m.ad || m.id)}</h2><div class="satir">${magazaRozet(m)}${m.grup ? `<span>${kacis(m.grup)}</span>` : ''}<span style="color:var(--soluk)">${i + 1} / ${liste.length}</span></div>
+    ${m.not ? `<p>${kacis(m.not)}</p>` : ''}
+    <div class="baslik-kucuk">Ölçü</div><div class="satir">${m.genislik} × ${m.yukseklik} px<span style="color:var(--soluk)">· önizleme %${Math.round(s * 100)}</span></div>
+    <div class="baslik-kucuk">Dosya</div><div class="satir"><code>${kacis(m.dosya)}</code><button class="dugme ufak" data-e="goster">Göster</button></div>
+    <div class="baslik-kucuk">PNG indir</div><div class="satir">${[1, 2].map(o => `<button class="dugme ufak" data-png="${o}">${o}x · ${m.genislik * o} × ${m.yukseklik * o}</button>`).join('')}</div>
+    <div class="baslik-kucuk">Görünüm</div><div class="satir" style="color:var(--soluk)">${Object.entries(durum.secim).map(([g, s2]) => {
+      const gr = (v.proje.degiskenler || []).find(x => x.id === g); const se = gr && gr.secenekler.find(x => x.id === s2);
+      return kacis((gr ? gr.ad : g) + ': ' + (se ? se.ad : s2));
+    }).join(' · ')}</div>`;
+  b.append(sol, sag);
+  b.onclick = ev => {
+    const t = ev.target;
+    if (t === b || t.classList.contains('kapat-x') || t === sol) return buyukKapat();
+    if (t.dataset.yon) return magazaBuyukAc(liste[(i + +t.dataset.yon + liste.length) % liste.length].id);
+    if (t.dataset.png) return islem('PNG hazırlanıyor', () => dt.magazaPng(durum.id, m.id, +t.dataset.png, { ...durum.secim }));
+    if (t.dataset.e === 'goster') dt.goster(durum.id, m.dosya);
+  };
+}
+
 // ------------------------------------------------------------------ bileşenler
 function bilesenlerCiz(k) {
   const v = durum.v;
@@ -719,7 +830,8 @@ window.addEventListener('message', e => {
 // ------------------------------------------------------------------ canlı yenileme
 function iframeleriYenile(dosyalar) {
   durum.surum++;
-  const hepsi = !dosyalar || dosyalar.some(d => !/\.html$/.test(d));
+  // Mağaza görselleri ekranları iframe ile gömebilir: orada her HTML değişikliğinde hepsi yenilenir
+  const hepsi = !dosyalar || dosyalar.some(d => !/\.html$/.test(d)) || durum.sekme === 'magaza';
   for (const f of $$('iframe')) {
     if (!f.dataset.dosya) continue;
     if (hepsi || dosyalar.includes(f.dataset.dosya)) { f.dataset.yuklendi = ''; f.src = ekranUrl(f.dataset.dosya) + (f.dataset.ek ? '&' + f.dataset.ek : ''); }

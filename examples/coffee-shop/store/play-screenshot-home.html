@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Play ekran görüntüsü: Ana sayfa</title>
+<link rel="stylesheet" href="../shared/styles.css">
+<script src="../shared/components.js"></script>
+</head>
+<body>
+<!-- Google Play telefon ekran görüntüsü: 1080 × 1920 (9:16).
+     Ekran, iframe ile gömülür; DesignTable seçili temayı gömülen ekrana da geçirir. -->
+<div class="magaza" style="width:1080px;height:1920px;background:var(--Vurgu);color:var(--VurguUstu)">
+  <div class="a ctr" style="left:80px;top:120px;width:920px;flex-direction:column">
+    <div style="font-size:76px;font-weight:800;letter-spacing:-1.5px;line-height:1.05">Bugün ne içelim?</div>
+    <div style="font-size:36px;margin-top:22px;opacity:.85">Günün kahvesi ve sevdiklerin tek ekranda</div>
+  </div>
+  <!-- Telefon: 390 × 844 ekran 1,8 kat büyütülür (702 × 1519) -->
+  <div class="telefon" style="left:189px;top:340px;width:702px;height:1519px">
+    <iframe src="../screens/home.html" style="width:390px;height:844px;transform:scale(1.8)"></iframe>
+  </div>
+</div>
+</body>
+</html>
