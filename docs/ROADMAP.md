@@ -42,6 +42,7 @@ bir masaüstü aracı. Ekranları sen ya da bir yapay zeka ajanı yazar; DesignT
   - Örnek: examples/coffee-shop/store (4 görsel). PR: store-tab branch'i. King'in design/store projesini King oturumu taşıyacak
 - [x] 2.5 v0.2.0 sürümü: GitHub release (macOS Apple Silicon zip) (08.12.2026)
   - Proje listesini yenileme, açık/koyu arayüz, Mağaza sekmesi
+- [x] 2.6 v0.2.1 sürümü: Mağaza sekmesi her projede (boşsa nasıl ekleneceğini anlatır) (08.12.2026)
 
 ## Çalışma şekli
 
