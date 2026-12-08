@@ -66,6 +66,12 @@
   "akislar": [
     { "id": "order-flow", "ad": "Sipariş akışı", "dosya": "flows/order-flow.json" }
   ],
+  "magaza": [
+    { "id": "feature-graphic", "ad": "Tanıtım görseli", "grup": "Google Play", "dosya": "store/feature-graphic.html", "genislik": 1024, "yukseklik": 500, "durum": "maket", "not": "Play sayfasının üstündeki geniş görsel." },
+    { "id": "play-icon", "ad": "Uygulama simgesi", "grup": "Google Play", "dosya": "store/play-icon.html", "genislik": 512, "yukseklik": 512, "durum": "maket", "not": "Kare; köşeleri Play yuvarlar." },
+    { "id": "play-screenshot-home", "ad": "Ekran görüntüsü: Ana sayfa", "grup": "Google Play", "dosya": "store/play-screenshot-home.html", "genislik": 1080, "yukseklik": 1920, "durum": "maket", "not": "Ana sayfa ekranı iframe ile gömülü; tema seçimi ona da geçer." },
+    { "id": "appstore-screenshot-detail", "ad": "Ekran görüntüsü: Ürün detayı", "grup": "App Store", "dosya": "store/appstore-screenshot-detail.html", "genislik": 1290, "yukseklik": 2796, "durum": "taslak", "not": "6,9 inç iPhone; başlık metni kesinleşmedi." }
+  ],
   "prototip": {
     "baslangic": "home"
   }

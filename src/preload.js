@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('dt', {
   akisKaydet: (id, dosya, veri) => ipcRenderer.invoke('akis-kaydet', { id, dosya, veri }),
   ekranPng: (id, ekranId, olcek, secim) => ipcRenderer.invoke('ekran-png', { id, ekranId, olcek, secim }),
   ekranlarZip: (id, olcek, secim) => ipcRenderer.invoke('ekranlar-zip', { id, olcek, secim }),
+  magazaPng: (id, ogeId, olcek, secim) => ipcRenderer.invoke('magaza-png', { id, ogeId, olcek, secim }),
+  magazaZip: (id, olcek, secim) => ipcRenderer.invoke('magaza-zip', { id, olcek, secim }),
   akisPng: (id, akisId, olcek, secim) => ipcRenderer.invoke('akis-png', { id, akisId, olcek, secim }),
   projeZip: (id, pngDahil, secim) => ipcRenderer.invoke('proje-zip', { id, pngDahil, secim }),
   goster: (id, dosya, tam) => ipcRenderer.invoke('goster', { id, dosya, tam }),

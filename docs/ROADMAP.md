@@ -37,6 +37,9 @@ bir masaüstü aracı. Ekranları sen ya da bir yapay zeka ajanı yazar; DesignT
   - Ekranlar kendi proje temalarını korur; akış PNG'si hep açık
 - [?] 2.3 Sıradaki işler
   - Karar: DesignTable'da sırada ne var? Adaylar: PlanTable bağlantısı (adımdan ilgili ekrana), Windows ve Linux paketi, yeni sürüm (v0.2.0) etiketi
+- [x] 2.4 Mağaza sekmesi: proje başına mağaza görselleri (kendi ölçüleriyle), PNG/zip dışa aktarma, komut satırı (08.12.2026)
+  - King'deki ayrı design/store projesi ve symlink yerine project.json "magaza" listesi
+  - Örnek: examples/coffee-shop/store (4 görsel). PR: store-tab branch'i. King'in design/store projesini King oturumu taşıyacak
 
 ## Çalışma şekli
 

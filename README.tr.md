@@ -25,7 +25,9 @@ prototip olarak oynatır ve PNG olarak dışa aktarır. Ücretsizdir, internet v
 - **Prototip:** ekranlar gerçek boyutta ve tıklanabilir. Bağlantılar HTML'deki `data-hedef` öznitelikleridir. Geri, baştan,
   tıklanabilir yerleri gösterme, süreli otomatik geçiş ve geçmiş hazırdır.
 - **Bileşenler:** her proje için isteğe bağlı, serbest boyutlu bir bileşen sayfası.
-- **Dışa aktarma:** projeyi zip olarak (isteğe bağlı PNG'lerle), bütün ekranları PNG olarak, tek ekranı 1x/2x/3x ve akışları PNG olarak.
+- **Mağaza:** mağaza görselleri (Play tanıtım görseli, simge, ekran görüntüsü çerçeveleri, App Store görselleri), her biri kendi ölçüsünde,
+  ekranlarla aynı projede, aynı stil, bileşen ve tema seçicileriyle. PNG tam piksel ölçüsünde çıkar.
+- **Dışa aktarma:** projeyi zip olarak (isteğe bağlı PNG'lerle), bütün ekranları PNG olarak, tek ekranı 1x/2x/3x akışları PNG olarak, mağaza görsellerini PNG ya da zip olarak.
 - **Canlı yenileme:** proje dosyaları diskte değişince (ör. bir yapay zeka ajanı ekranı düzenleyince) görünüm kendiliğinden yenilenir.
   ↻ butonu (ya da ⌘R) proje listesini de yeniden okur; uygulama dışından eklenen projeler yeniden başlatmadan görünür.
 - **Açık ve koyu arayüz:** kenar çubuğunun altından Sistem, Açık ya da Koyu seçilir. Ekranlar kendi proje temalarını korur.
