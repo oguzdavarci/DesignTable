@@ -36,10 +36,12 @@ bir masaüstü aracı. Ekranları sen ya da bir yapay zeka ajanı yazar; DesignT
 - [x] 2.2 Açık ve koyu arayüz: kenar çubuğunun altından Sistem / Açık / Koyu (01.12.2026)
   - Ekranlar kendi proje temalarını korur; akış PNG'si hep açık
 - [?] 2.3 Sıradaki işler
-  - Karar: DesignTable'da sırada ne var? Adaylar: PlanTable bağlantısı (adımdan ilgili ekrana), Windows ve Linux paketi, yeni sürüm (v0.2.0) etiketi
+  - Karar: DesignTable'da sırada ne var? Adaylar: PlanTable bağlantısı (adımdan ilgili ekrana), Windows ve Linux paketi (v0.2.0 sürümü 2.5 ile yayınlandı)
 - [x] 2.4 Mağaza sekmesi: proje başına mağaza görselleri (kendi ölçüleriyle), PNG/zip dışa aktarma, komut satırı (08.12.2026)
   - King'deki ayrı design/store projesi ve symlink yerine project.json "magaza" listesi
   - Örnek: examples/coffee-shop/store (4 görsel). PR: store-tab branch'i. King'in design/store projesini King oturumu taşıyacak
+- [x] 2.5 v0.2.0 sürümü: GitHub release (macOS Apple Silicon zip) (08.12.2026)
+  - Proje listesini yenileme, açık/koyu arayüz, Mağaza sekmesi
 
 ## Çalışma şekli
 
