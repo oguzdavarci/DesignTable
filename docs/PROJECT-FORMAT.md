@@ -81,7 +81,8 @@ project-folder/
 ## Mağaza görselleri
 
 Play ve App Store görselleri ekranlarla aynı projede durur; aynı `shared/styles.css`, `shared/*.js` ve tema seçicileriyle
-tasarlanır. Ekranlardan farkı: her öğenin ölçüsü kendinedir. Projede `magaza` listesi varsa üst çubukta **Mağaza** sekmesi çıkar.
+tasarlanır. Ekranlardan farkı: her öğenin ölçüsü kendinedir. Görseller üst çubuktaki **Mağaza** sekmesinde görünür. Sekme her projede vardır;
+`magaza` listesi yoksa ya da boşsa nasıl ekleneceğini anlatır.
 
 | Alan | Açıklama |
 | --- | --- |
